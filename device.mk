@@ -18,6 +18,10 @@
 PRODUCT_PACKAGES += \
     Trebuchet
 
+# Marvell SD8887 wireless management
+PRODUCT_PACKAGES += \
+    MarvellWirelessDaemon
+
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += device/samsung/degaswifi/overlay
 
@@ -83,6 +87,8 @@ PRODUCT_PACKAGES += \
     com.android.future.usb.accessory
 
 # ART
+PRODUCT_PROPERTY_OVERRIDES += config.disable_consumerir=true
+
 PRODUCT_PROPERTY_OVERRIDES += \
     dalvik.vm.dex2oat-filter=interpret-only \
     dalvik.vm.image-dex2oat-filter=speed
@@ -92,3 +98,15 @@ $(call inherit-product, frameworks/native/build/tablet-7in-hdpi-1024-dalvik-heap
 # PXA1088 Nougat bring-up: temporary unauthenticated USB debugging
 PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
     ro.adb.secure=0
+
+# Marvell PXA1088 hardware composer (HWC1)
+PRODUCT_PACKAGES += \
+    hwcomposer.mrvl
+
+# Base Wi-Fi supplicant template required by Android Wi-Fi HAL.
+PRODUCT_COPY_FILES += \
+    device/samsung/degaswifi/configs/wpa_supplicant.conf:system/etc/wifi/wpa_supplicant.conf
+
+# Android 7.1 Wi-Fi authentication daemon.
+PRODUCT_PACKAGES += \
+    wpa_supplicant

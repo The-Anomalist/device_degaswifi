@@ -344,6 +344,10 @@ on post-fs
     chmod 0664 /sys/kernel/debug/tracing/trace_noncached_on
 
 on post-fs-data
+    # Ensure the emulated-storage mountpoint exists after storage setup.
+    mkdir /storage/emulated 0555 root root
+    restorecon /storage/emulated
+
     setprop vold.post_fs_data_done 1
 
     #Power Meter: for duty cycle profiling
@@ -500,3 +504,17 @@ service FMRadiod /system/bin/FMRadioServer
 # Temporary degaswifi ADB root bring-up
 on post-fs-data
     setprop persist.sys.root_access 2
+
+# DEGASWIFI_NOUGAT_FRAMEWORK_STARTUP_V1
+#
+# Temporary Nougat bring-up workaround.
+# Disable the legacy HWC composition path before SurfaceFlinger starts.
+on init
+    setprop debug.sf.disable_hwc 1
+
+# The standard nonencrypted framework trigger has not fired on this
+# unencrypted degaswifi test installation.
+# Start framework services once vold completes post-fs-data.
+on property:vold.post_fs_data_done=1
+    class_start main
+    class_start late_start

@@ -1,0 +1,3 @@
+
+# Traverse legacy Vivante graphics directory
+allow untrusted_app graphics_device:dir search;

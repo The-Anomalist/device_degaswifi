@@ -37,6 +37,8 @@ TARGET_ARCH := arm
 TARGET_ARCH_VARIANT := armv7-a-neon
 TARGET_CPU_VARIANT := cortex-a9
 TARGET_BOARD_PLATFORM := mrvl
+# Marvell PXA1088 SoC — enable platform-specific module discovery
+TARGET_SOC := pxa1088
 TARGET_CPU_ABI := armeabi-v7a
 TARGET_CPU_ABI2 := armeabi
 TARGET_CPU_SMP := true
@@ -129,7 +131,7 @@ BOARD_SEPOLICY_DIRS += \
 BOARD_SEPOLICY_DIRS += \
     device/samsung/degaswifi/sepolicy-custom
 SELINUX_FC := device/samsung/degaswifi/sepolicy/file_contexts
-SELINUX_IGNORE_NEVERALLOWS := true
+# SELINUX_IGNORE_NEVERALLOWS := true
 BOARD_SEPOLICY_VERS := 25.0
 
 # Temporary PXA1088 bring-up: disable ADB authentication
@@ -144,12 +146,23 @@ BOARD_HAVE_MARVELL_WIFI := true
 BOARD_WLAN_VENDOR := MRVL
 WIFI_DRIVER_MODULE_PATH := "/system/lib/modules/sd8xxx.ko"
 WIFI_DRIVER_MODULE_NAME := "sd8xxx"
-WIFI_DRIVER_MODULE_ARG := "firmware_path=/system/etc/firmware/mrvl/sd8887_uapsta.bin cfg80211_wext=12 sta_name=wlan uap_name=wlan wfd_name=p2p fw_name=mrvl/sd8887_uapsta.bin"
-WIFI_DRIVER_FW_PATH_PARAM := "/sys/module/sd8xxx/parameters/firmware_path"
+WIFI_DRIVER_MODULE_ARG := "cfg80211_wext=12 sta_name=wlan uap_name=wlan wfd_name=p2p fw_name=mrvl/sd8887_uapsta.bin"
+WIFI_DRIVER_FW_PATH_PARAM := "/sys/module/sd8xxx/parameters/fw_name"
 WIFI_DRIVER_FW_PATH_STA := "/system/etc/firmware/mrvl/sd8887_uapsta.bin"
 WIFI_DRIVER_FW_PATH_AP  := "/system/etc/firmware/mrvl/sd8887_uapsta.bin"
 WIFI_DRIVER_FW_PATH_P2P := "/system/etc/firmware/mrvl/sd8887_uapsta.bin"
-WIFI_SDIO_IF_DRIVER_MODULE_PATH := "/system/lib/modules/mlan.ko"
-WIFI_SDIO_IF_DRIVER_MODULE_NAME := "mlan"
-WIFI_SDIO_IF_DRIVER_MODULE_ARG := ""
+WIFI_EXT_MODULE_PATH := "/system/lib/modules/mlan.ko"
+WIFI_EXT_MODULE_NAME := "mlan"
+WIFI_EXT_MODULE_ARG := ""
 MRVL_WIRELESS_DAEMON_API := true
+
+# Avoid unreliable MMC erase/discard during recovery formatting.
+BOARD_SUPPRESS_EMMC_WIPE := true
+
+BOARD_WLAN_DEVICE := mrvl
+
+BOARD_WPA_SUPPLICANT_DRIVER := NL80211
+
+BOARD_HOSTAPD_DRIVER := NL80211
+
+WPA_SUPPLICANT_VERSION := VER_0_8_X

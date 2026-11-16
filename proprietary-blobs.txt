@@ -111,7 +111,6 @@ system/lib/hw/sensors.mrvl.so
 system/lib/libGAL.so
 system/lib/libGLESv2SC.so
 system/lib/libHWComposerGC.so
-system/lib/libMarvellWireless.so
 system/lib/libMrvlOmx.so
 system/lib/libacoustic.so
 system/lib/libagps_hal.so
@@ -143,7 +142,6 @@ system/vendor/media/LMspeed_508.emd
 system/vendor/media/PFFprec_600.emd
 
 # some of these are necessary
-system/bin/MarvellWirelessDaemon
 system/bin/at_distributor
 system/bin/backup_log.sh
 system/bin/createsystemfile

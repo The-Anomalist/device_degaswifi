@@ -5,3 +5,12 @@ allow system_server gps_data_file:fifo_file create_file_perms;
 
 allow system_server efs_file:dir search;
 allow system_server sysfs_board_type:file r_file_perms;
+
+# Allow SystemServer to traverse the legacy Vivante
+# graphics directory during GPU initialization.
+allow system_server graphics_device:dir search;
+
+# Legacy Vivante galcore access for SystemServer.
+allow system_server graphics_device:chr_file { open read write ioctl getattr };
+
+set_prop(system_server, degas_wifi_status_prop)

@@ -1,0 +1,3 @@
+
+# Traverse legacy Vivante graphics directory
+allow platform_app graphics_device:dir search;

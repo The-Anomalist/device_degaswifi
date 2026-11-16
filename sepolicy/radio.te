@@ -1,0 +1,3 @@
+
+# Allow traversal to legacy Vivante Galcore
+allow radio graphics_device:dir search;

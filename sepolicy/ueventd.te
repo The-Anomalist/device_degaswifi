@@ -1,0 +1,4 @@
+
+# Allow firmware fallback to access generated Marvell SD8887 config.
+allow ueventd wireless_data_file:dir { getattr search };
+allow ueventd wireless_data_file:file r_file_perms;

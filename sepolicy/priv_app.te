@@ -1,0 +1,3 @@
+
+# Allow traversal to legacy Vivante Galcore
+allow priv_app graphics_device:dir search;

@@ -1,0 +1,3 @@
+
+# Allow Nougat vold-managed FUSE mounts on the default emulated storage mountpoint.
+allow sdcardd storage_file:dir mounton;

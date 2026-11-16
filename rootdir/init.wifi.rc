@@ -13,6 +13,7 @@ on post-fs-data
     mkdir /data/misc/wifi 0770 wifi system
     chmod 0660 /data/misc/wifi/wpa_supplicant.conf
     mkdir /data/misc/wifi/sockets 0770 wifi wifi
+    chown wifi wifi /data/misc/wifi/sockets
     mkdir /data/misc/dhcp 0775 dhcp dhcp
     chown dhcp dhcp /data/misc/dhcp
 
@@ -115,3 +116,8 @@ on property:init.svc.macloader=stopped
     chown system root /data/.rev
     chmod 0664 /data/.rev
 #End of WiFi MFG(TestMode)
+
+# Degaswifi Marvell wireless configuration.
+on post-fs-data
+    mkdir /data/misc/wireless 0771 system system
+    restorecon_recursive /data/misc/wireless

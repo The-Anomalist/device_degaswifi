@@ -1,0 +1,10 @@
+# Samsung degaswifi (PXA1088)
+# Recovery-only compatibility aliases for legacy OTA/GApps installers.
+
+on init
+    mkdir /dev/block/bootdevice 0755 root root
+    mkdir /dev/block/bootdevice/by-name 0755 root root
+
+    symlink /dev/block/mmcblk0p15 /dev/block/bootdevice/by-name/system
+    symlink /dev/block/mmcblk0p14 /dev/block/bootdevice/by-name/cache
+    symlink /dev/block/mmcblk0p16 /dev/block/bootdevice/by-name/userdata

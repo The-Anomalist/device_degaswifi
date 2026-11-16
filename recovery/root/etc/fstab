@@ -1,0 +1,6 @@
+# Samsung degaswifi / Marvell PXA1088
+# Standard Linux fstab for recovery Toybox and BusyBox utilities.
+
+/dev/block/mmcblk0p15 /system ext4 defaults 0 0
+/dev/block/mmcblk0p14 /cache ext4 defaults 0 0
+/dev/block/mmcblk0p16 /data ext4 defaults 0 0

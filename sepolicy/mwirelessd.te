@@ -1,0 +1,56 @@
+# Domain for mwirelessd, the daemon that manages WiFi and Bluetooth drivers
+type mwirelessd, domain;
+type mwirelessd_exec, exec_type, file_type;
+type mwirelessd_socket, file_type;
+
+init_daemon_domain(mwirelessd)
+
+allow mwirelessd init:unix_stream_socket { connectto newconn acceptfrom };
+
+allow mwirelessd shell_exec:file rx_file_perms;
+
+allow mwirelessd sysfs:file rw_file_perms;
+allow mwirelessd sysfs:dir  r_dir_perms;
+allow mwirelessd sysfs:lnk_file read;
+
+allow mwirelessd proc:file r_file_perms;
+
+allow mwirelessd system_data_file:dir create_dir_perms;
+allow mwirelessd system_data_file:sock_file create_file_perms;
+allow mwirelessd system_data_file:file r_file_perms;
+
+allow mwirelessd wireless_data_file:dir create_dir_perms;
+allow mwirelessd wireless_data_file:file create_file_perms;
+allow mwirelessd wireless_data_file:sock_file create_file_perms;
+
+allow mwirelessd self:capability { setuid setgid sys_module };
+allow mwirelessd mwirelessd_socket:sock_file unlink;
+
+dontaudit mwirelessd property_socket:sock_file create_file_perms;
+dontaudit mwirelessd sysfs_devices_system_cpu:dir r_dir_perms;
+dontaudit mwirelessd sysfs_devices_system_cpu:file r_file_perms;
+
+
+# SD8887 daemon socket, created under /data/misc/wifi/sockets.
+type_transition mwirelessd wpa_socket:sock_file mwirelessd_socket;
+
+allow mwirelessd wifi_data_file:dir {
+    search write add_name remove_name
+};
+
+allow mwirelessd self:unix_stream_socket create_stream_socket_perms;
+
+allow mwirelessd mwirelessd_socket:sock_file {
+    create setattr unlink
+};
+
+# Android's Wi-Fi service calls through libhardware_legacy.
+allow system_server mwirelessd_socket:sock_file write;
+allow system_server mwirelessd:unix_stream_socket connectto;
+
+# The existing /data/misc/wifi/sockets directory is labeled wpa_socket.
+allow mwirelessd wpa_socket:dir {
+    getattr search write add_name remove_name
+};
+
+set_prop(mwirelessd, degas_wifi_status_prop)

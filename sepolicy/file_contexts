@@ -48,3 +48,10 @@
 
 # sysfs
 /sys/board/type                             u:object_r:sysfs_board_type:s0
+
+# Vivante GC1000 GPU
+/dev/graphics/galcore    u:object_r:gpu_device:s0
+/system/bin/MarvellWirelessDaemon    u:object_r:mwirelessd_exec:s0
+/data/misc/wifi/sockets/socket_daemon    u:object_r:mwirelessd_socket:s0
+
+/data/misc/wireless(/.*)?    u:object_r:wireless_data_file:s0
