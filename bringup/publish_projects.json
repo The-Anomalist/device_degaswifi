@@ -1,0 +1,68 @@
+{
+  "owner": "The-Anomalist",
+  "name": "The Anomalist",
+  "email": "163763255+The-Anomalist@users.noreply.github.com",
+  "projects": [
+    {
+      "path": "kernel/samsung/degaswifi",
+      "github": "SM-T230NU",
+      "base": "620c41c54641cf2d3dffa619347485af4980ddd4"
+    },
+    {
+      "path": "device/samsung/degaswifi",
+      "github": "device_degaswifi",
+      "base": "fc965dffb8bdf5c3b7de5ef8b8a88ee2c897bd2c"
+    },
+    {
+      "path": "vendor/samsung/degaswifi",
+      "github": "Vendor_degaswifi",
+      "base": "4645b375ca47f5676ea8dc88511cfb5314c93777"
+    },
+    {
+      "path": "hardware/marvell",
+      "github": "hardware_marvell",
+      "base": "5e21d8625254ad2849700f41692a1d44f96f343c"
+    },
+    {
+      "path": "frameworks/native",
+      "github": "android_frameworks_native_degaswifi",
+      "base": "fa156a1ef2c1e7f5864cc7e9a01123a0451bc8a3"
+    },
+    {
+      "path": "system/core",
+      "github": "android_system_core",
+      "upstream": "LineageOS/android_system_core",
+      "base": "ae76011a903092b2dee058fee21f3237f244526c"
+    },
+    {
+      "path": "hardware/libhardware_legacy",
+      "github": "android_hardware_libhardware_legacy",
+      "upstream": "LineageOS/android_hardware_libhardware_legacy",
+      "base": "a79094a6111c79404332e1e98b5678a8246b3578"
+    },
+    {
+      "path": "system/extras",
+      "github": "android_system_extras",
+      "upstream": "LineageOS/android_system_extras",
+      "base": "f30ae7fd7508bed7974045d37b70030e24c7d4e6"
+    },
+    {
+      "path": "build",
+      "github": "android_build",
+      "upstream": "LineageOS/android_build",
+      "base": "241283b2165aec47b4d211ad80d505526d3759e0"
+    },
+    {
+      "path": "vendor/cm",
+      "github": "android_vendor_cm",
+      "upstream": "LineageOS/android_vendor_cm",
+      "base": "3747219d52e0203805c1a9c48bcc28ad1acfa5db"
+    },
+    {
+      "path": "bootable/recovery",
+      "github": "android_bootable_recovery",
+      "upstream": "LineageOS/android_bootable_recovery",
+      "base": "d488704fd1499f5c2ec579e16e48c14f14314b4a"
+    }
+  ]
+}
