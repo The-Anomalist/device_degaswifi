@@ -211,4 +211,6 @@ i9300 has no keyboard so all values are zero.
 	<!--  Maximum number of supported users -->
     <integer name="config_multiuserMaximumUsers">2</integer>
 
+    <!-- Disable false-touch classifier on degaswifi. -->
+    <bool name="config_HICEnabledDefault">false</bool>
 </resources>

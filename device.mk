@@ -15,12 +15,37 @@
 #
 
 # LineageOS home launcher
+include device/samsung/degaswifi/graphics-stack.mk
+
 PRODUCT_PACKAGES += \
     Trebuchet
+
+# The exact Galcore5 donor uses the explicitly selected 96-byte framebuffer ABI.
+ifeq ($(TARGET_DEGAS_GALCORE_VERSION),5x)
+PRODUCT_PACKAGES += gralloc.mrvl
+else
+PRODUCT_COPY_FILES += \
+    vendor/samsung/degaswifi/proprietary/system/lib/hw/gralloc.mrvl.so:system/lib/hw/gralloc.mrvl.so
+endif
+
+# Controlled bring-up diagnostics. Nothing runs automatically at boot.
+PRODUCT_PACKAGES += \
+    degas_audio_probe \
+    degas_media_probe \
+    degas_media_codecs \
+    degas_egl_probe \
+    tinyplay \
+    tinycap \
+    tinymix \
+    tinypcminfo
 
 # Marvell SD8887 wireless management
 PRODUCT_PACKAGES += \
     MarvellWirelessDaemon
+
+# Singularity Galaxy Tab 4 boot animation
+PRODUCT_COPY_FILES += \
+    device/samsung/degaswifi/bootanimation/bootanimation.zip:system/media/bootanimation.zip
 
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += device/samsung/degaswifi/overlay
@@ -77,6 +102,10 @@ PRODUCT_COPY_FILES += \
     device/samsung/degaswifi/rootdir/init.wifi.rc:root/init.wifi.rc \
     device/samsung/degaswifi/rootdir/ueventd.pxa1088.rc:root/ueventd.pxa1088.rc
 
+# Global definitions required by the legacy Marvell libasound/HAL.
+PRODUCT_COPY_FILES += \
+    device/samsung/degaswifi/configs/alsa.conf:system/usr/share/alsa/alsa.conf
+
 # Wi-Fi supplicant overlays
 PRODUCT_COPY_FILES += \
     device/samsung/degaswifi/configs/wpa_supplicant_overlay.conf:system/etc/wifi/wpa_supplicant_overlay.conf \
@@ -110,3 +139,7 @@ PRODUCT_COPY_FILES += \
 # Android 7.1 Wi-Fi authentication daemon.
 PRODUCT_PACKAGES += \
     wpa_supplicant
+
+# Samsung touchscreen capacitive navigation keys
+PRODUCT_COPY_FILES += \
+    device/samsung/degaswifi/sec_touchscreen.kl:system/usr/keylayout/sec_touchscreen.kl

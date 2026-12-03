@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        This panel has no hardware RGB calibration interface. Automatic night
+        tint therefore uses a GPU color transform and disables HWC composition.
+        Keep the normal composition path by default; LiveDisplay remains
+        available for users who explicitly choose the tint/performance tradeoff.
+    -->
+    <integer name="config_defaultLiveDisplayMode">0</integer>
+</resources>

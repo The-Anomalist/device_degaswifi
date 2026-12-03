@@ -3,49 +3,9 @@ import init.wifi.rc
 import init.pxa1088.sensor.rc
 
 on init
-    # See storage config details at http://source.android.com/tech/storage/
-    mkdir /mnt/media_rw/extSdCard 0700 media_rw media_rw
-    mkdir /mnt/media_rw/UsbDriveA 0700 media_rw media_rw
-    mkdir /mnt/media_rw/UsbDriveB 0700 media_rw media_rw
-    mkdir /mnt/media_rw/UsbDriveC 0700 media_rw media_rw
-    mkdir /mnt/media_rw/UsbDriveD 0700 media_rw media_rw
-    mkdir /mnt/media_rw/UsbDriveE 0700 media_rw media_rw
-    mkdir /mnt/media_rw/UsbDriveF 0700 media_rw media_rw
-    
-    # See storage config details at http://source.android.com/tech/storage/
-    mkdir /mnt/shell/emulated 0700 shell shell
-    mkdir /storage/emulated 0555 root root    
-
-    export EXTERNAL_STORAGE /storage/emulated/legacy
-    export EMULATED_STORAGE_SOURCE /mnt/shell/emulated
-    export EMULATED_STORAGE_TARGET /storage/emulated
-
-    # Support legacy paths
-    symlink /storage/emulated/legacy /sdcard
-    symlink /storage/emulated/legacy /mnt/sdcard
-    symlink /storage/emulated/legacy /storage/sdcard0
-    symlink /mnt/shell/emulated/0 /storage/emulated/legacy
-
-    # map "real" external storages paths also in same way. backwards compatibility.
-    symlink /storage/extSdCard /mnt/extSdCard
-    symlink /storage/UsbDriveA /mnt/UsbDriveA
-    symlink /storage/UsbDriveB /mnt/UsbDriveB
-    symlink /storage/UsbDriveC /mnt/UsbDriveC
-    symlink /storage/UsbDriveD /mnt/UsbDriveD
-    symlink /storage/UsbDriveE /mnt/UsbDriveE
-    symlink /storage/UsbDriveF /mnt/UsbDriveF
-
-    export SECONDARY_STORAGE /storage/extSdCard
-    
+    # Nougat init.rc + vold own storage paths and per-user runtime mounts.
+    # Do not overwrite EXTERNAL_STORAGE or start KitKat sdcard services.
     mkdir /efs 0771 radio system
-    
-    mkdir /storage/extSdCard 0700 root root
-    mkdir /storage/UsbDriveA 0700 root root
-    mkdir /storage/UsbDriveB 0700 root root
-    mkdir /storage/UsbDriveC 0700 root root
-    mkdir /storage/UsbDriveD 0700 root root
-    mkdir /storage/UsbDriveE 0700 root root
-    mkdir /storage/UsbDriveF 0700 root root
 
     mkdir /preload 0771 system system
 
@@ -71,10 +31,8 @@ on init
     chown system media_rw /sys/class/mdnie/mdnie/accessibility
     chmod 0664 /sys/class/mdnie/mdnie/accessibility
 
-    #Permissions for bluetooth
-    mkdir /efs/bluetooth 0775 radio system
+    # The read-only property is available early; /efs permissions wait for mount.
     setprop ro.bt.bdaddr_path "/efs/bluetooth/bt_addr"
-    chown bluetooth bluetooth /efs/bluetooth/bt_addr
 
     chmod 0660 /sys/devices/platform/sd8x-rfkill/pwr_ctrl
     chown system system /sys/devices/platform/sd8x-rfkill/pwr_ctrl
@@ -190,14 +148,15 @@ on init
     chmod 0644 /sys/bus/platform/drivers/pxa-ssp-dai/pxa-ssp-dai.2/gssp_mfp
 
     # master/slave
-    chown media system /sys/devices/platform/sound/ssp_master
+    chown audioserver audio /sys/devices/platform/sound/ssp_master
     chmod 0644 /sys/devices/platform/sound/ssp_master
 
-    chown media system /sys/devices/platform/sound/gssp_master
+    chown audioserver audio /sys/devices/platform/sound/gssp_master
     chmod 0644 /sys/devices/platform/sound/gssp_master
 
-    chown media system /sys/devices/platform/sound/gssp_record
-    chmod 0644 /sys/devices/platform/sound/gssp_record
+    # Capability reporting has no kernel store callback: keep it read-only.
+    chown root audio /sys/devices/platform/sound/gssp_record
+    chmod 0444 /sys/devices/platform/sound/gssp_record
 
     #set ap as master, codec/BT as slave
     setprop persist.audio.apmaster 1
@@ -321,7 +280,7 @@ on post-fs
     mkdir /data/media 0770 media_rw media_rw
     chown media_rw media_rw /data/media
 
-    insmod /system/lib/modules/galcore.ko registerMemBase=0xc0400000 registerMemSize=0x1000 irqLine=40 contiguousSize=0x2000000 pmemSize=0 registerMemBase2D=0xd420c000 irqLine2D=104  registerMemSize2D=0x1000
+    # Galcore is built in and obtains the board's validated resources in probe.
 
     insmod /system/lib/modules/geu.ko
 
@@ -397,45 +356,7 @@ on property:persist.sys.storage_preload=1
 on property:persist.sys.storage_preload=0
     start umount_service
 
-# virtual sdcard daemon running as media_rw (1023)
-service sdcard /system/bin/sdcard -u 1023 -g 1023 -l -r /data/media /mnt/shell/emulated
-    class late_start
-    oneshot
-
-service fuse_extSdCard /system/bin/sdcard -u 1023 -g 1023 -w 1023 -d -f /mnt/media_rw/extSdCard /storage/extSdCard
-    class late_start
-    disabled
-    oneshot
-
-service fuse_UsbDriveA /system/bin/sdcard -u 1023 -g 1023 -d -f /mnt/media_rw/UsbDriveA /storage/UsbDriveA
-    class late_start
-    disabled
-    oneshot
-
-service fuse_UsbDriveB /system/bin/sdcard -u 1023 -g 1023 -d -f /mnt/media_rw/UsbDriveB /storage/UsbDriveB
-    class late_start
-    disabled
-    oneshot
-
-service fuse_UsbDriveC /system/bin/sdcard -u 1023 -g 1023 -d -f /mnt/media_rw/UsbDriveC /storage/UsbDriveC
-    class late_start
-    disabled
-    oneshot
-
-service fuse_UsbDriveD /system/bin/sdcard -u 1023 -g 1023 -d -f /mnt/media_rw/UsbDriveD /storage/UsbDriveD
-    class late_start
-    disabled
-    oneshot
-
-service fuse_UsbDriveE /system/bin/sdcard -u 1023 -g 1023 -d -f /mnt/media_rw/UsbDriveE /storage/UsbDriveE
-    class late_start
-    disabled
-    oneshot
-
-service fuse_UsbDriveF /system/bin/sdcard -u 1023 -g 1023 -d -f /mnt/media_rw/UsbDriveF /storage/UsbDriveF
-    class late_start
-    disabled
-    oneshot
+# FUSE/sdcardfs workers are forked by Nougat vold's EmulatedVolume/PublicVolume.
 
 service stupdate /system/bin/STUpdateTool_V4_4R -s
     class main
@@ -452,6 +373,10 @@ service dhcpcd_bt-pan /system/bin/dhcpcd -ABKL
 
 service filemonitor /system/bin/FileMonitorService
     class main
+    # KitKat Marvell NVM callback service: no client in the selected device
+    # library dependency closure or Nougat framework. Keep the blob, but do not
+    # auto-start an unused service lacking a supported SELinux domain.
+    disabled
     user system
     group system
 
@@ -503,6 +428,11 @@ service FMRadiod /system/bin/FMRadioServer
 
 # Temporary degaswifi ADB root bring-up
 on post-fs-data
+    # /efs is mounted now. Do not set permissions on the hidden pre-mount path.
+    # Preserve the factory address contents and confine access to Bluetooth EFS.
+    mkdir /efs/bluetooth 0775 radio system
+    restorecon_recursive /efs/bluetooth
+    chown bluetooth bluetooth /efs/bluetooth/bt_addr
     setprop persist.sys.root_access 2
 
 # DEGASWIFI_NOUGAT_FRAMEWORK_STARTUP_V1
@@ -510,7 +440,8 @@ on post-fs-data
 # Temporary Nougat bring-up workaround.
 # Disable the legacy HWC composition path before SurfaceFlinger starts.
 on init
-    setprop debug.sf.disable_hwc 1
+    setprop debug.sf.disable_hwc 0
+    setprop persist.hwc.gc.disable 0
 
 # The standard nonencrypted framework trigger has not fired on this
 # unencrypted degaswifi test installation.

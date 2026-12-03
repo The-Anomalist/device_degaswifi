@@ -95,3 +95,6 @@
 /sys/devices/system/cpu/cpufreq conservative/sampling_down_factor 0644 system root
 
 /dev/st21nfca 0600 nfc nfc
+
+# Samsung legacy MTP gadget access for mtpd
+/dev/usb_mtp_gadget  0660  root  vpn

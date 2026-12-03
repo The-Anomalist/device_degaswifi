@@ -25,7 +25,7 @@ BUILD_BROKEN_ENFORCE_SYSPROP_OWNER := true
 BUILD_BROKEN_VENDOR_PROPERTY_NAMESPACE := true
 WITH_ADDRESS_SANITIZER := false
 USE_CLANG_PLATFORM_BUILD := false
-TARGET_NO_BOOTANIMATION := true
+## TARGET_NO_BOOTANIMATION := true
 
 
 # MRVL hardware
@@ -52,9 +52,14 @@ USE_CLANG_PLATFORM_BUILD := true
 # Make sure LLVM triple is set (helps some modules on N)
 LLVM_TRIPLE := arm-linux-androideabi
 TARGET_KERNEL_SOURCE := kernel/samsung/degaswifi
-TARGET_KERNEL_CONFIG := pxa1088_degaswifi_eur_defconfig
+# One Wi-Fi kernel; the bootloader selects EUR/USA hardware and thermal data.
+TARGET_KERNEL_CONFIG := pxa1088_degaswifi_defconfig
 KERNEL_TOOLCHAIN := $(ANDROID_BUILD_TOP)/prebuilts/gcc/linux-x86/arm/arm-eabi-4.8/bin
 TARGET_KERNEL_CROSS_COMPILE_PREFIX := arm-eabi-
+
+# Samsung's libacm blob uses MD5 symbols without declaring libcrypto.so.
+# Load libcrypto only when the linker loads that exact legacy blob.
+LINKER_FORCED_SHIM_LIBS := /system/lib/libacm.so|libcrypto.so
 
 # Boot / mkbootimg (PXA1088)
 BOARD_CUSTOM_BOOTIMG_MK := device/samsung/degaswifi/mkbootimg.mk
@@ -71,8 +76,9 @@ BOARD_KERNEL_CMDLINE := console=ttyS0,115200n8 androidboot.hardware=pxa1088
 TARGET_NO_BOOTLOADER := true
 TARGET_NO_RADIOIMAGE := true
 
-# Assert
-TARGET_OTA_ASSERT_DEVICE := degaswifi,degas,SM-T230,SM-T230NU
+# Accept legacy recovery aliases as well as both supported Wi-Fi model names.
+# These aliases do not add 3G support; the DT table still checks Wi-Fi IDs only.
+TARGET_OTA_ASSERT_DEVICE := degas,degaswifi,SM-T230,SM-T230NU
 
 # Use file-based OTA zips
 BLOCK_BASED_OTA := false
@@ -112,7 +118,22 @@ BOARD_UMS_LUNFILE := "/sys/class/android_usb/f_mass_storage/lun0/file"
 
 # Recovery
 TARGET_RECOVERY_FSTAB := device/samsung/degaswifi/rootdir/fstab.pxa1088
+BOARD_HAS_DOWNLOAD_MODE := true
+SINGULARITY_RECOVERY := true
 # TARGET_PLATFORM_DEVICE_BASE := /devices/soc.2/
+
+ifeq ($(WITH_TWRP),true)
+TARGET_RECOVERY_FSTAB := device/samsung/degaswifi/recovery.twrp.fstab
+TW_THEME := portrait_hdpi
+TW_DEVICE_VERSION := Singularity-SM-T230-SM-T230NU
+TW_HAS_DOWNLOAD_MODE := true
+TW_EXCLUDE_MTP := true
+TW_EXCLUDE_DEFAULT_USB_INIT := true
+TW_EXCLUDE_SUPERSU := true
+TW_EXCLUDE_ENCRYPTED_BACKUPS := true
+BOARD_HAS_NO_REAL_SDCARD := true
+RECOVERY_SDCARD_ON_DATA := true
+endif
 
 # Vold
 BOARD_VOLD_EMMC_SHARES_DEV_MAJOR := true
@@ -166,3 +187,13 @@ BOARD_WPA_SUPPLICANT_DRIVER := NL80211
 BOARD_HOSTAPD_DRIVER := NL80211
 
 WPA_SUPPLICANT_VERSION := VER_0_8_X
+
+# Use the proprietary Marvell audio policy HAL
+USE_LEGACY_AUDIO_POLICY := 1
+
+# Experimental Vivante Galcore 5.x graphics stack
+include device/samsung/degaswifi/graphics-stack.mk
+
+ifeq ($(TARGET_DEGAS_GALCORE_VERSION),5x)
+LINKER_FORCED_SHIM_LIBS := $(LINKER_FORCED_SHIM_LIBS):/system/lib/hw/gralloc.mrvl.so|libdegas_fb_compat.so
+endif

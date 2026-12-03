@@ -1,4 +1,4 @@
-# Custom boot image recipe for SM-T230NU (PXA1088 Samsung layout)
+# Unified SM-T230/SM-T230NU boot image (PXA1088 Samsung layout)
 
 # Host tools built by hardware/marvell/pxa1088-mkbootimg/Android.mk
 MKBOOTIMG := $(HOST_OUT_EXECUTABLES)/pxa1088-mkbootimg
@@ -12,14 +12,28 @@ RAMDISK_IMG := $(PRODUCT_OUT)/ramdisk.img
 
 # DTBs are generated in the kernel output tree, not the source tree.
 KERNEL_BUILD_OUT := $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ
-DTB_DIR  := $(KERNEL_BUILD_OUT)/arch/arm/boot/dts/
+DTB_DIR  := $(KERNEL_BUILD_OUT)/arch/arm/boot/dts
+DEGAS_WIFI_DTB_DIR := $(PRODUCT_OUT)/obj/DEGAS_WIFI_DTBS
+DEGAS_WIFI_DTB_VERIFY := device/samsung/degaswifi/bringup/verify_wifi_dtb_table.py
+DEGAS_WIFI_DTBS := \
+	$(DTB_DIR)/pxa1088-degaswifi-r01.dtb \
+	$(DTB_DIR)/pxa1088-degaswifi-r02.dtb \
+	$(DTB_DIR)/pxa1088-degaswifi-r03.dtb \
+	$(DTB_DIR)/pxa1088-degaswifiusa-r01.dtb \
+	$(DTB_DIR)/pxa1088-degaswifiusa-r02.dtb \
+	$(DTB_DIR)/pxa1088-degaswifiusa-r03.dtb
 DT_IMG   := $(PRODUCT_OUT)/dt.img
 
-# Build PXA DT image from all DTBs
-$(DT_IMG): $(INSTALLED_KERNEL_TARGET) $(DTBTOOL)
-	@echo "PXA: bundling DTBs -> $@"
+# Exactly the two Wi-Fi platform IDs, not the unrelated 3G DTBs.
+$(DT_IMG): $(INSTALLED_KERNEL_TARGET) $(DTBTOOL) $(DEGAS_WIFI_DTB_VERIFY) $(BOARD_CUSTOM_BOOTIMG_MK)
+	@echo "PXA: bundling unified SM-T230/SM-T230NU DTBs -> $@"
 	@mkdir -p $(dir $@)
-	$(DTBTOOL) -o $@ -s $(PAGESIZE) -p $(KERNEL_BUILD_OUT)/scripts/dtc/ $(DTB_DIR)
+	@mkdir -p $(DEGAS_WIFI_DTB_DIR)
+	@rm -f $(DEGAS_WIFI_DTB_DIR)/*.dtb
+	@cp $(DEGAS_WIFI_DTBS) $(DEGAS_WIFI_DTB_DIR)/
+	@rm -f $@
+	$(DTBTOOL) -o $@ -s $(PAGESIZE) -p $(KERNEL_BUILD_OUT)/scripts/dtc/ $(DEGAS_WIFI_DTB_DIR)/
+	python $(DEGAS_WIFI_DTB_VERIFY) --config $(KERNEL_BUILD_OUT)/.config $@
 
 # PXA1088 addresses & page size (match stock boot)
 BASE           := 0x10000000

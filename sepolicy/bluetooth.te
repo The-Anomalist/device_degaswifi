@@ -1,0 +1,11 @@
+# Marvell's vendor HAL connects to the existing shared Wi-Fi/BT daemon.
+# Only shared-directory traversal is needed; no access to calibration files,
+# Wi-Fi configs or supplicant sockets.
+allow bluetooth wireless_data_file:dir search;
+allow bluetooth mwirelessd_socket:sock_file write;
+allow bluetooth mwirelessd:unix_stream_socket connectto;
+
+# Nougat initializes EGL for zygote apps, including the Bluetooth service.
+# Vivante lives below /dev/graphics; appdomain already grants gpu_device access,
+# but directory traversal must be allowed separately. No framebuffer access.
+allow bluetooth graphics_device:dir search;

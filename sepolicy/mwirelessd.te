@@ -15,6 +15,10 @@ allow mwirelessd sysfs:lnk_file read;
 
 allow mwirelessd proc:file r_file_perms;
 
+# bt_enable() opens the labeled SDIO Bluetooth transport read-only to wait for
+# driver readiness before handing it to the Bluetooth HAL.
+allow mwirelessd hci_attach_dev:chr_file r_file_perms;
+
 allow mwirelessd system_data_file:dir create_dir_perms;
 allow mwirelessd system_data_file:sock_file create_file_perms;
 allow mwirelessd system_data_file:file r_file_perms;
@@ -33,6 +37,8 @@ dontaudit mwirelessd sysfs_devices_system_cpu:file r_file_perms;
 
 # SD8887 daemon socket, created under /data/misc/wifi/sockets.
 type_transition mwirelessd wpa_socket:sock_file mwirelessd_socket;
+# Shared-radio endpoint: keep Bluetooth out of Wi-Fi-private directories.
+type_transition mwirelessd wireless_data_file:sock_file mwirelessd_socket;
 
 allow mwirelessd wifi_data_file:dir {
     search write add_name remove_name
@@ -45,6 +51,7 @@ allow mwirelessd mwirelessd_socket:sock_file {
 };
 
 # Android's Wi-Fi service calls through libhardware_legacy.
+allow system_server wireless_data_file:dir search;
 allow system_server mwirelessd_socket:sock_file write;
 allow system_server mwirelessd:unix_stream_socket connectto;
 

@@ -80,14 +80,15 @@ on init
     chmod 0644 /sys/bus/platform/drivers/pxa-ssp-dai/pxa-ssp-dai.2/gssp_mfp
 
     # master/slave
-    chown media system /sys/devices/platform/sound/ssp_master
+    chown audioserver audio /sys/devices/platform/sound/ssp_master
     chmod 0644 /sys/devices/platform/sound/ssp_master
 
-    chown media system /sys/devices/platform/sound/gssp_master
+    chown audioserver audio /sys/devices/platform/sound/gssp_master
     chmod 0644 /sys/devices/platform/sound/gssp_master
 
-    chown media system /sys/devices/platform/sound/gssp_record
-    chmod 0644 /sys/devices/platform/sound/gssp_record
+    # Capability reporting has no kernel store callback: keep it read-only.
+    chown root audio /sys/devices/platform/sound/gssp_record
+    chmod 0444 /sys/devices/platform/sound/gssp_record
 
     #set ap as master, codec/BT as slave
     setprop persist.audio.apmaster 1
@@ -151,4 +152,3 @@ on property:persist.sys.dump.enable=1
 #
 #on property:persist.sys.tools.enable=0
 #    exec /system/bin/umount /data/vendor
-

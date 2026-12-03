@@ -1,0 +1,4 @@
+# Galcore's graphics_class uevent is placed under /dev/graphics by ueventd.
+# bootanim already has gpu_device access in the platform policy; permit only
+# traversal of its parent directory, not access to framebuffer character nodes.
+allow bootanim graphics_device:dir search;

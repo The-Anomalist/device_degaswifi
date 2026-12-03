@@ -1,0 +1,2 @@
+# Degas PXA1088 framebuffer VSync sysfs interface.
+type degas_vsync_sysfs, fs_type, sysfs_type;

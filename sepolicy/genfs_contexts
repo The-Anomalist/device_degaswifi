@@ -1,0 +1,5 @@
+genfscon sysfs /devices/platform/soc.2/d4200000.axi/mmp-fb/vsync u:object_r:degas_vsync_sysfs:s0
+genfscon sysfs /devices/platform/soc.2/d4200000.axi/mmp-fb/vsync_ts u:object_r:degas_vsync_sysfs:s0
+genfscon sysfs /devices/platform/sound/ssp_master u:object_r:sysfs_audio:s0
+genfscon sysfs /devices/platform/sound/gssp_master u:object_r:sysfs_audio:s0
+genfscon sysfs /devices/platform/sound/gssp_record u:object_r:sysfs_audio:s0

@@ -26,8 +26,9 @@ PRODUCT_COPY_FILES += \\
 EOF
 
 LINEEND=" \\"
-COUNT=`cat proprietary-blobs.txt | grep -v ^# | grep -v ^$ | wc -l | awk {'print $1'}`
-for FILE in `cat proprietary-blobs.txt | grep -v ^# | grep -v ^$`; do
+# Preserve extracted originals; device.mk selects the guarded derived modules.
+COUNT=`cat proprietary-blobs.txt | grep -v ^# | grep -v ^$ | grep -v -E '^(system/etc/media_codecs.xml|system/lib/hw/gralloc.mrvl.so)$' | wc -l | awk {'print $1'}`
+for FILE in `cat proprietary-blobs.txt | grep -v ^# | grep -v ^$ | grep -v -E '^(system/etc/media_codecs.xml|system/lib/hw/gralloc.mrvl.so)$'`; do
     COUNT=`expr $COUNT - 1`
     if [ $COUNT = "0" ]; then
         LINEEND=""

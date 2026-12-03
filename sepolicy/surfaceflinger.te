@@ -1,0 +1,2 @@
+# Permit hardware VSync control and timestamp reads.
+allow surfaceflinger degas_vsync_sysfs:file { open read write getattr };

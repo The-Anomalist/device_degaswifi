@@ -15,6 +15,7 @@
 /system/bin/orientationd                    u:object_r:orientationd_exec:s0
 
 # Bluetooth
+/dev/mbtchar[0-9]+                                          u:object_r:hci_attach_dev:s0
 /dev/ttyO1                                                   u:object_r:hci_attach_dev:s0
 /efs/bluetooth(/.*)?                                         u:object_r:bluetooth_efs_file:s0
 /sys/devices/platform/bcm4330_bluetooth/rfkill/rfkill0/state u:object_r:sysfs_bluetooth_writable:s0
@@ -53,5 +54,6 @@
 /dev/graphics/galcore    u:object_r:gpu_device:s0
 /system/bin/MarvellWirelessDaemon    u:object_r:mwirelessd_exec:s0
 /data/misc/wifi/sockets/socket_daemon    u:object_r:mwirelessd_socket:s0
+/data/misc/wireless/socket_daemon        u:object_r:mwirelessd_socket:s0
 
 /data/misc/wireless(/.*)?    u:object_r:wireless_data_file:s0
