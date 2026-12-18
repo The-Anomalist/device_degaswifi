@@ -45,6 +45,7 @@
 /dev/block/platform/soc\.2/by-name/DATAFS               u:object_r:userdata_block_device:s0
 
 # Swap
+/dev/(gpu_freq_3d_min|cpu_freq_min)                     u:object_r:degas_boost_device:s0
 /dev/block/zram(.*)                                     u:object_r:swap_block_device:s0
 
 # sysfs

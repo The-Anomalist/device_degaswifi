@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Reject incomplete Wi-Fi DT tables and accidental regional thermal changes.
+"""Reject incomplete Degas DT tables and accidental regional thermal changes.
 
 Compatible with the Android N build host's Python 2.7 and with Python 3.
 This reads build outputs only; it never accesses or writes a device.
@@ -92,7 +92,12 @@ def verify_thermal(nodes, platform):
                     "unexpected {0} policy: {1}".format(platform, key))
 
 
-def verify(image, config=None):
+CELLULAR = set((3909, rev) for rev in range(4))
+
+
+def verify(image, config=None, profile="wifi"):
+    expected = {"wifi": EXPECTED, "degas3g": CELLULAR,
+                "unified": EXPECTED | CELLULAR}[profile]
     if config:
         with open(config, "r") as stream:
             options = set(line.strip() for line in stream)
@@ -103,11 +108,19 @@ def verify(image, config=None):
                 "BMW compile-time battery override is enabled")
         require("CONFIG_MRVL_GPU_GALCORE=y" in options,
                 "matched Galcore driver is disabled")
+        if profile != "wifi":
+            for option in ("CONFIG_VIBRATOR_ANDROID=y", "CONFIG_SENSORS_GRIP_SX9500=y",
+                           "CONFIG_MRVL_MMP_MODEM=m", "CONFIG_TOUCHSCREEN_BT532=y"):
+                require(option in options, "missing 3G configuration: " + option)
     with open(image, "rb") as stream:
         data = stream.read()
+    return verify_table(data, expected)
+
+
+def verify_table(data, expected):
     require(data[:6] == b"PXA-DT" and len(data) >= 14, "invalid PXA-DT header")
     version, count = struct.unpack_from("<II", data, 6)
-    require(version == 1 and count == 6, "expected exactly six Wi-Fi DT entries")
+    require(version == 1 and count == len(expected), "wrong DT version or board count")
     require(len(data) >= 14 + count * 16 + 4, "short PXA-DT table")
     require(struct.unpack_from("<I", data, 14 + count * 16)[0] == 0,
             "missing PXA-DT table terminator")
@@ -115,7 +128,7 @@ def verify(image, config=None):
     for index in range(count):
         platform, revision, offset, size = struct.unpack_from("<4I", data, 14 + index * 16)
         identity = (platform, revision)
-        require(identity in EXPECTED and identity not in found,
+        require(identity in expected and identity not in found,
                 "unexpected or duplicate platform/revision")
         require(offset % 2048 == 0 and offset >= 2048 and size > 0 and
                 offset + size <= len(data), "invalid DTB range")
@@ -125,23 +138,33 @@ def verify(image, config=None):
         require(root.get("pxa,rev-id") == struct.pack(">II", platform, revision),
                 "FDT identity differs from PXA-DT index")
         verify_thermal(nodes, platform)
+        if platform == 3909:
+            devices = set(value for node in nodes
+                          for value in node.get("compatible", b"").split(b"\0"))
+            require({b"marvell,cp-heap", b"zinitix,bt532_tsp",
+                     b"sx9500-i2c", b"marvell,android-vibrator"} <= devices,
+                    "incomplete Degas3G hardware description")
         found.add(identity)
         regions.append((offset, offset + size))
-    require(found == EXPECTED, "missing supported Wi-Fi board")
+    require(found == expected, "missing supported board")
     return sorted(found)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--degas3g", action="store_const", dest="profile", const="degas3g")
+    group.add_argument("--unified", action="store_const", dest="profile", const="unified")
+    parser.set_defaults(profile="wifi")
     parser.add_argument("--config", help="generated kernel .config")
     parser.add_argument("image", help="PXA-DT image")
     args = parser.parse_args()
     try:
-        identities = verify(args.image, args.config)
+        identities = verify(args.image, args.config, args.profile)
     except (IOError, ValueError, struct.error) as error:
-        sys.stderr.write("FAIL: unified Wi-Fi DT validation: {0}\n".format(error))
+        sys.stderr.write("FAIL: Degas DT validation: {0}\n".format(error))
         return 1
-    print("PASS: unified Wi-Fi DTs {0}; EUR/NU thermal profiles preserved".format(identities))
+    print("PASS: Degas DTs {0}; thermal profiles preserved".format(identities))
     return 0
 
 

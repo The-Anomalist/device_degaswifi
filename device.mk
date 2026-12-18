@@ -22,7 +22,7 @@ PRODUCT_PACKAGES += \
 
 # The exact Galcore5 donor uses the explicitly selected 96-byte framebuffer ABI.
 ifeq ($(TARGET_DEGAS_GALCORE_VERSION),5x)
-PRODUCT_PACKAGES += gralloc.mrvl
+PRODUCT_PACKAGES += gralloc.mrvl power.pxa1088
 else
 PRODUCT_COPY_FILES += \
     vendor/samsung/degaswifi/proprietary/system/lib/hw/gralloc.mrvl.so:system/lib/hw/gralloc.mrvl.so
@@ -81,6 +81,10 @@ PRODUCT_PACKAGES += \
     charger \
     charger_res_images
 
+# Marvell audio_policy.conf delegates Bluetooth media to the A2DP HAL.
+PRODUCT_PACKAGES += \
+    audio.a2dp.default
+
 # Net
 PRODUCT_PACKAGES += \
     libnetcmdiface
@@ -115,9 +119,10 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     com.android.future.usb.accessory
 
-# ART
-PRODUCT_PROPERTY_OVERRIDES += config.disable_consumerir=true
+# Unified images only expose Consumer IR after a successful hardware probe.
+PRODUCT_PROPERTY_OVERRIDES += ro.degas.mc96_ir=true
 
+# ART
 PRODUCT_PROPERTY_OVERRIDES += \
     dalvik.vm.dex2oat-filter=interpret-only \
     dalvik.vm.image-dex2oat-filter=speed

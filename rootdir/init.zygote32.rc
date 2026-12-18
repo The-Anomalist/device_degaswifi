@@ -1,0 +1,12 @@
+# Match system/core/rootdir/init.zygote32.rc except for writepid.
+# Inherit init's root cpuset: 3.10 prunes offline CPUs from child sets
+# without adding them back, and this product does not reassign app cpusets.
+service zygote /system/bin/app_process -Xzygote /system/bin --zygote --start-system-server
+    class main
+    socket zygote stream 660 root system
+    onrestart write /sys/android_power/request_state wake
+    onrestart write /sys/power/state on
+    onrestart restart audioserver
+    onrestart restart cameraserver
+    onrestart restart media
+    onrestart restart netd

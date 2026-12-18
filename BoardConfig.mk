@@ -77,8 +77,12 @@ TARGET_NO_BOOTLOADER := true
 TARGET_NO_RADIOIMAGE := true
 
 # Accept legacy recovery aliases as well as both supported Wi-Fi model names.
-# These aliases do not add 3G support; the DT table still checks Wi-Fi IDs only.
 TARGET_OTA_ASSERT_DEVICE := degas,degaswifi,SM-T230,SM-T230NU
+ifeq ($(DEGAS_UNIFIED_3G),true)
+TARGET_KERNEL_ADDITIONAL_CONFIG := pxa1088_degas3g_nougat.config
+TARGET_OTA_ASSERT_DEVICE := $(TARGET_OTA_ASSERT_DEVICE),degas3g,SM-T231
+TARGET_RELEASETOOLS_EXTENSIONS := device/samsung/degaswifi/unified
+endif
 
 # Use file-based OTA zips
 BLOCK_BASED_OTA := false
@@ -92,8 +96,9 @@ BOARD_HAVE_BLUETOOTH := true
 BOARD_HAVE_BLUETOOTH_MRVL := true
 MRVL_WIRELESS_DAEMON_API := true
 
-# Charging mode
-BOARD_CHARGING_MODE_BOOTING_LPM := true
+# Nougat init reads one byte from this path in addition to ro.bootmode.
+# sec_battery exposes '1' only for a low-power charging boot.
+BOARD_CHARGING_MODE_BOOTING_LPM := /sys/class/power_supply/battery/batt_lp_charging
 
 # WebView
 PRODUCT_PREBUILT_WEBVIEWCHROMIUM := yes

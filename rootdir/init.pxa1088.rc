@@ -2,6 +2,13 @@ import init.pxa1088.usb.rc
 import init.wifi.rc
 import init.pxa1088.sensor.rc
 
+# Charger boots skip class core and /system. The root ramdisk provides
+# /charger -> /sbin/healthd, which selects charger mode by argv[0].
+service charger /charger
+    class charger
+    seclabel u:r:healthd:s0
+    group root system wakelock
+
 on init
     # Nougat init.rc + vold own storage paths and per-user runtime mounts.
     # Do not overwrite EXTERNAL_STORAGE or start KitKat sdcard services.
@@ -261,9 +268,9 @@ on init
     chmod 0664 /sys/class/input/input4/selftest
     chmod 0664 /sys/class/input/input4/value
 
-    #irda
-    chown system radio /sys/class/sec/sec_ir/ir_send
-    chown system radio /sys/class/sec/sec_ir/ir_send_result
+    # Only system_server sends IR patterns on behalf of TRANSMIT_IR apps.
+    chown system system /sys/devices/virtual/sec/sec_ir/ir_send
+    chmod 0200 /sys/devices/virtual/sec/sec_ir/ir_send
 
 on fs
     # mount /data by fstab to support encryption.

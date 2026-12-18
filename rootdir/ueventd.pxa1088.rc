@@ -74,6 +74,9 @@
 # bluetooth
 /dev/mbtchar* 0660 system bluetooth
 
+/dev/gpu_freq_3d_min 0200 system system
+/dev/cpu_freq_min 0200 system system
+
 # gpu customize frequency
 /sys/devices/platform/galcore/gpu/gpu0/gpufreq userspace/customize_rate 0644 system root
 

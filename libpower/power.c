@@ -20,6 +20,10 @@
 #include <fcntl.h>
 #include <dirent.h>
 #include <stdlib.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <time.h>
+#include <unistd.h>
 
 #define LOG_TAG "PowerHAL"
 #include <utils/Log.h>
@@ -257,8 +261,75 @@ err:
 
 }
 
+/* PM QoS votes belong to the open descriptor, not the governor policy.
+ * Keep notifier work off the framework's input and activity threads. */
+static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t changed = PTHREAD_COND_INITIALIZER;
+static int interactive = 1;
+static int64_t launch_until, touch_until, cpu_until;
+
+static int64_t now_ms(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+
+static int vote(const char *path, int32_t khz)
+{
+    int fd = open(path, O_WRONLY | O_CLOEXEC);
+    if (fd >= 0 && write(fd, &khz, sizeof(khz)) == sizeof(khz))
+        return fd;
+    ALOGE("Cannot request %s: %s", path, strerror(errno));
+    if (fd >= 0)
+        close(fd);
+    return -1;
+}
+
+static void *boost_worker(void *unused)
+{
+    int gpu = -1, cpu = -1, gpu_active = 0, cpu_active = 0;
+    pthread_mutex_lock(&lock);
+    for (;;) {
+        int64_t now = now_ms();
+        int64_t gpu_end = launch_until > touch_until ? launch_until : touch_until;
+        int64_t cpu_end = launch_until > cpu_until ? launch_until : cpu_until;
+        int want_gpu = gpu_end > now, want_cpu = cpu_end > now;
+        if (want_gpu != gpu_active || want_cpu != cpu_active) {
+            pthread_mutex_unlock(&lock);
+            if (want_gpu && !gpu_active)
+                gpu = vote("/dev/gpu_freq_3d_min", 624000);
+            else if (!want_gpu && gpu_active && gpu >= 0)
+                close(gpu);
+            if (want_cpu && !cpu_active)
+                cpu = vote("/dev/cpu_freq_min", 624000);
+            else if (!want_cpu && cpu_active && cpu >= 0)
+                close(cpu);
+            gpu_active = want_gpu;
+            cpu_active = want_cpu;
+            pthread_mutex_lock(&lock);
+            continue;
+        }
+        if (gpu_active || cpu_active) {
+            int64_t end = !cpu_active || (gpu_active && gpu_end < cpu_end)
+                          ? gpu_end : cpu_end;
+            struct timespec deadline = {end / 1000, (end % 1000) * 1000000};
+            pthread_cond_timedwait_monotonic_np(&changed, &lock, &deadline);
+        } else {
+            pthread_cond_wait(&changed, &lock);
+        }
+    }
+    return NULL;
+}
+
 static void power_init(struct power_module *module)
 {
+    pthread_t worker;
+    if (pthread_create(&worker, NULL, boost_worker, NULL) == 0)
+        pthread_detach(worker);
+    else
+        ALOGE("Cannot start GPU boost worker");
+
     FILE *conf = fopen(POWER_HAL_CONF, "r");
 
     if (conf == NULL)
@@ -292,6 +363,13 @@ static void power_init(struct power_module *module)
 
 static void power_set_interactive(struct power_module *module, int on)
 {
+    pthread_mutex_lock(&lock);
+    interactive = on;
+    if (!on) {
+        launch_until = touch_until = cpu_until = 0;
+        pthread_cond_signal(&changed);
+    }
+    pthread_mutex_unlock(&lock);
     ALOGI("power_set_interactive called with on %d\n", on);
     struct node *node;
 
@@ -312,10 +390,26 @@ static void power_set_interactive(struct power_module *module, int on)
 
 static void power_hint(struct power_module *module, power_hint_t hint,
                        void *data) {
-    switch (hint) {
-    default:
-        break;
+    if (hint != POWER_HINT_LAUNCH && hint != POWER_HINT_INTERACTION)
+        return;
+    pthread_mutex_lock(&lock);
+    if (interactive) {
+        int64_t now = now_ms();
+        if (hint == POWER_HINT_LAUNCH) {
+            /* JNI passes NULL at launch end. Bound missed end notifications. */
+            launch_until = data ? now + 1200 : 0;
+            pthread_cond_signal(&changed);
+        } else {
+            /* Pulse 3D only at gesture onset. Keep the lower CPU floor
+             * through continuous input without waking the worker per event. */
+            if (now >= cpu_until) {
+                touch_until = now + 120;
+                pthread_cond_signal(&changed);
+            }
+            cpu_until = now + 180;
+        }
     }
+    pthread_mutex_unlock(&lock);
 }
 
 static struct hw_module_methods_t power_module_methods = {

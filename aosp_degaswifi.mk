@@ -12,6 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# First destination wins in PRODUCT_COPY_FILES. Override core_minimal's
+# CPU0-only zygote placement on this hotplug-enabled, non-USE_CPUSETS build.
+PRODUCT_COPY_FILES += \
+    device/samsung/degaswifi/rootdir/init.zygote32.rc:root/init.zygote32.rc
+
 # Inherit from those products. Most specific first.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base.mk)
 

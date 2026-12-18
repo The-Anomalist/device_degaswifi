@@ -21,6 +21,10 @@
      for different hardware and product builds. -->
 <resources>
 
+    <!-- SD8887 advertises 2.4 and 5 GHz through nl80211. Keep selection
+         automatic so single-band access points remain usable. -->
+    <bool name="config_wifi_dual_band_support">true</bool>
+
     <!-- This device is not "voice capable"; it's data-only. -->
     <bool name="config_voice_capable">false</bool>
 

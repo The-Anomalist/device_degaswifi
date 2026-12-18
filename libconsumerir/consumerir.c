@@ -16,6 +16,9 @@
 #define LOG_TAG "ConsumerIrHal"
 
 #include <errno.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
@@ -34,30 +37,43 @@ static const consumerir_freq_range_t consumerir_freqs[] = {
     {.min = 56000, .max = 56000},
 };
 
-int fd = 0;
+#define IR_SEND "/sys/devices/virtual/sec/sec_ir/ir_send"
+
 static int consumerir_transmit(struct consumerir_device *dev,
-   int carrier_freq, int pattern[], int pattern_len)
+   int carrier_freq, const int pattern[], int pattern_len)
 {
-    int strlen;
-    int i;
-    char buffer[1024];
+    char buffer[4096];
+    int elapsed = 0, previous = 0;
+    /* MC96 packet: length, 24-bit frequency, 16-bit intervals, checksum. */
+    if (!pattern || pattern_len < 1 || pattern_len > (2048 - 7) / 2 ||
+            carrier_freq < 30000 || carrier_freq > 56000)
+        return -EINVAL;
 
-    memset(buffer, 0, 1024);
-
-    /* write the header */
-    strlen = sprintf(buffer, "%d,", carrier_freq);
-
-    /* write out the timing pattern */
-    for (i = 0; i < pattern_len; i++)
-    {
-        strlen += sprintf(buffer + strlen, "%d,", pattern[i]);
+    size_t used = snprintf(buffer, sizeof(buffer), "%d", carrier_freq);
+    for (int i = 0; i < pattern_len; ++i) {
+        if (pattern[i] <= 0 || pattern[i] > 2000000 - elapsed)
+            return -EINVAL;
+        elapsed += pattern[i];
+        /* Round cumulative microseconds to cycles to avoid timing drift. */
+        int total = ((int64_t)elapsed * carrier_freq + 500000) / 1000000;
+        int cycles = total - previous;
+        if (cycles <= 0 || cycles > 65535)
+            return -ERANGE;
+        previous = total;
+        int n = snprintf(buffer + used, sizeof(buffer) - used, ",%d", cycles);
+        if (n < 0 || (size_t)n >= sizeof(buffer) - used)
+            return -E2BIG;
+        used += n;
     }
 
-    buffer[strlen - 1] = 0;
-
-    write(fd, buffer, strlen - 1);
-
-    return 0;
+    int fd = open(IR_SEND, O_WRONLY | O_CLOEXEC);
+    if (fd < 0)
+        return -errno;
+    /* One sysfs write is one transmission. Never resend a partial pattern. */
+    ssize_t written = write(fd, buffer, used);
+    int result = written < 0 ? -errno : (size_t)written == used ? 0 : -EIO;
+    close(fd);
+    return result;
 }
 
 static int consumerir_get_num_carrier_freqs(struct consumerir_device *dev)
@@ -78,7 +94,6 @@ static int consumerir_get_carrier_freqs(struct consumerir_device *dev,
 static int consumerir_close(hw_device_t *dev)
 {
     free(dev);
-    close(fd);
     return 0;
 }
 
@@ -88,7 +103,7 @@ static int consumerir_close(hw_device_t *dev)
 static int consumerir_open(const hw_module_t* module, const char* name,
         hw_device_t** device)
 {
-    if (strcmp(name, CONSUMERIR_TRANSMITTER) != 0) {
+    if (!name || strcmp(name, CONSUMERIR_TRANSMITTER) != 0) {
         return -EINVAL;
     }
     if (device == NULL) {
@@ -96,8 +111,12 @@ static int consumerir_open(const hw_module_t* module, const char* name,
         return -EINVAL;
     }
 
-    consumerir_device_t *dev = malloc(sizeof(consumerir_device_t));
-    memset(dev, 0, sizeof(consumerir_device_t));
+    *device = NULL;
+    if (access(IR_SEND, W_OK) < 0)
+        return -errno;
+    consumerir_device_t *dev = calloc(1, sizeof(*dev));
+    if (!dev)
+        return -ENOMEM;
 
     dev->common.tag = HARDWARE_DEVICE_TAG;
     dev->common.version = 0;
@@ -109,7 +128,6 @@ static int consumerir_open(const hw_module_t* module, const char* name,
     dev->get_carrier_freqs = consumerir_get_carrier_freqs;
 
     *device = (hw_device_t*) dev;
-    fd = open("/sys/class/sec/sec_ir/ir_send", O_RDWR);
     return 0;
 }
 
