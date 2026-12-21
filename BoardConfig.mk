@@ -52,7 +52,7 @@ USE_CLANG_PLATFORM_BUILD := true
 # Make sure LLVM triple is set (helps some modules on N)
 LLVM_TRIPLE := arm-linux-androideabi
 TARGET_KERNEL_SOURCE := kernel/samsung/degaswifi
-# One Wi-Fi kernel; the bootloader selects EUR/USA hardware and thermal data.
+# One kernel; the bootloader selects the board and regional thermal data.
 TARGET_KERNEL_CONFIG := pxa1088_degaswifi_defconfig
 KERNEL_TOOLCHAIN := $(ANDROID_BUILD_TOP)/prebuilts/gcc/linux-x86/arm/arm-eabi-4.8/bin
 TARGET_KERNEL_CROSS_COMPILE_PREFIX := arm-eabi-
@@ -76,12 +76,27 @@ BOARD_KERNEL_CMDLINE := console=ttyS0,115200n8 androidboot.hardware=pxa1088
 TARGET_NO_BOOTLOADER := true
 TARGET_NO_RADIOIMAGE := true
 
-# Accept legacy recovery aliases as well as both supported Wi-Fi model names.
+# Default to all three tablets, including when the build environment is fresh.
+DEGAS_UNIFIED_3G ?= true
+ifneq ($(DEGAS_UNIFIED_3G),true)
+ifneq ($(DEGAS_UNIFIED_3G),false)
+$(error DEGAS_UNIFIED_3G must be true or false)
+endif
+endif
 TARGET_OTA_ASSERT_DEVICE := degas,degaswifi,SM-T230,SM-T230NU
 ifeq ($(DEGAS_UNIFIED_3G),true)
 TARGET_KERNEL_ADDITIONAL_CONFIG := pxa1088_degas3g_nougat.config
 TARGET_OTA_ASSERT_DEVICE := $(TARGET_OTA_ASSERT_DEVICE),degas3g,SM-T231
 TARGET_RELEASETOOLS_EXTENSIONS := device/samsung/degaswifi/unified
+endif
+
+# Avoid compiling the entire boot class path on a cold tablet. Retain the
+# original dex files so ART can regenerate the image if necessary.
+ifeq ($(HOST_OS),linux)
+WITH_DEXPREOPT ?= true
+WITH_DEXPREOPT_BOOT_IMG_ONLY ?= true
+WITH_DEXPREOPT_PIC ?= true
+DEX_PREOPT_DEFAULT ?= nostripping
 endif
 
 # Use file-based OTA zips

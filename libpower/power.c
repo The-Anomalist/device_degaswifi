@@ -32,6 +32,8 @@
 #include <hardware/power.h>
 
 #define POWER_HAL_CONF "/etc/powerhal.conf"
+#define FB_CONTROL "/sys/class/graphics/fb0/device/power/control"
+#define TOUCH_CONTROL "/sys/bus/i2c/devices/1-0020/power/control"
 
 #define PM_CONTROL "control"
 #define PM_STATUS "runtime_status"
@@ -168,38 +170,20 @@ void wait_for_set_complete(char *status, int on)
     ALOGI("wait_for_set_complete done, status is %s", sbuf);
 }
 
-int pm_device_set(char *devname, int on)
+static void set_runtime_power(const char *path, int on)
 {
-    char status[DEV_MAX];
-    char buf[ERR_MAX];
-    char* onBuf;
-
-    int ret;
-    int fd;
-
-    ALOGI("power_set_for_device %s with on %d\n",  devname, on);
-
-    fd = open(devname, O_RDWR);
-
+    const char *state = on ? pm_state_on : pm_state_auto;
+    size_t len = strlen(state);
+    int fd = TEMP_FAILURE_RETRY(open(path, O_WRONLY | O_CLOEXEC));
     if (fd < 0) {
-        strerror_r(errno, buf, sizeof(buf));
-        ALOGE("Error opening %s: %s\n", devname, buf);
-        return -1;
+        ALOGE("Cannot open %s: %s", path, strerror(errno));
+        return;
     }
-
-    onBuf = on ? "1" : "0";
-    ret = write(fd, onBuf, 1);
-    if (ret < 0) {
-        strerror_r(errno, buf, sizeof(buf));
-        ALOGE("Error writing %s to %s: %s\n", onBuf, devname, buf);
-        goto err;
-    }
-    ALOGI("write %s done\n", onBuf);
-
-err:
+    ssize_t ret = TEMP_FAILURE_RETRY(write(fd, state, len));
+    if (ret != (ssize_t)len)
+        ALOGE("Cannot set %s to %s: %s", path, state,
+              ret < 0 ? strerror(errno) : "short write");
     close(fd);
-    return ret;
-
 }
 
 int pm_set_for_device(char *devname, int on)
@@ -294,7 +278,8 @@ static void *boost_worker(void *unused)
         int64_t now = now_ms();
         int64_t gpu_end = launch_until > touch_until ? launch_until : touch_until;
         int64_t cpu_end = launch_until > cpu_until ? launch_until : cpu_until;
-        int want_gpu = gpu_end > now, want_cpu = cpu_end > now;
+        int want_gpu = gpu_end > now;
+        int want_cpu = cpu_end > now;
         if (want_gpu != gpu_active || want_cpu != cpu_active) {
             pthread_mutex_unlock(&lock);
             if (want_gpu && !gpu_active)
@@ -325,6 +310,9 @@ static void *boost_worker(void *unused)
 static void power_init(struct power_module *module)
 {
     pthread_t worker;
+    /* Older BT532 kernels start with touch powered but control set to auto.
+     * Establish the initial on state even if the first hint is screen-off. */
+    set_runtime_power(TOUCH_CONTROL, 1);
     if (pthread_create(&worker, NULL, boost_worker, NULL) == 0)
         pthread_detach(worker);
     else
@@ -334,7 +322,7 @@ static void power_init(struct power_module *module)
 
     if (conf == NULL)
     {
-        ALOGW("%s does not exist! No devices for early suspend/late resume", POWER_HAL_CONF);
+        ALOGI("No additional power devices in %s", POWER_HAL_CONF);
         return;
     }
 
@@ -373,18 +361,21 @@ static void power_set_interactive(struct power_module *module, int on)
     ALOGI("power_set_interactive called with on %d\n", on);
     struct node *node;
 
-    if (on){
+    /* Stop periodic touch IRQs before powering down scanout. On wake
+     * restore the panel before accepting touches. The backlight alone
+     * leaves both mmp_pnpath idle constraints in force. */
+    if (on) {
+        set_runtime_power(FB_CONTROL, 1);
         for(node = devices.last; node != NULL; node = node->prev) {
             pm_set_for_device(node->device, on);
         }
-        pm_device_set("/sys/devices/platform/dcon/sleep", 0);
-        pm_device_set("/sys/class/backlight/dcon-bl/bl_power", 0);
-    }else{
+        set_runtime_power(TOUCH_CONTROL, 1);
+    } else {
+        set_runtime_power(TOUCH_CONTROL, 0);
         for (node = devices.first; node != NULL; node = node->next) {
             pm_set_for_device(node->device, on);
         }
-        pm_device_set("/sys/devices/platform/dcon/sleep", 1);
-        pm_device_set("/sys/class/backlight/dcon-bl/bl_power", 1);
+        set_runtime_power(FB_CONTROL, 0);
     }
 }
 
@@ -400,12 +391,11 @@ static void power_hint(struct power_module *module, power_hint_t hint,
             launch_until = data ? now + 1200 : 0;
             pthread_cond_signal(&changed);
         } else {
-            /* Pulse 3D only at gesture onset. Keep the lower CPU floor
-             * through continuous input without waking the worker per event. */
-            if (now >= cpu_until) {
-                touch_until = now + 120;
+            /* Keep the 416 MHz GC bus OPP through the gesture and initial
+             * fling. The worker rechecks extensions at the old deadline. */
+            if (now >= cpu_until)
                 pthread_cond_signal(&changed);
-            }
+            touch_until = now + 300;
             cpu_until = now + 180;
         }
     }

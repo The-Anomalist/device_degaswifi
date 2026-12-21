@@ -282,6 +282,10 @@ on fs
     chmod 0771 /efs
 
 on post-fs
+    # Size zRAM once before zygote, using the write-only init policy.
+    write /sys/block/zram0/disksize 268435456
+    swapon_all /fstab.pxa1088
+    write /proc/sys/vm/page-cluster 0
 
     # we will remap this as /mnt/sdcard with the sdcard fuse tool
     mkdir /data/media 0770 media_rw media_rw
@@ -456,3 +460,24 @@ on init
 on property:vold.post_fs_data_done=1
     class_start main
     class_start late_start
+
+# Keep only boot milestone timestamps for offline diagnosis from recovery.
+# Nougat permits init -> logd for logcat on debug builds only.
+on load_persist_props_action && property:ro.debuggable=1
+    mkdir /data/misc/logd 0700 logd log
+    start degas_boot_events
+
+service degas_boot_events /system/bin/logcat -b events -v threadtime -f /data/misc/logd/degas-boot -r 64 -n 1 -s boot_progress_start:I boot_progress_preload_start:I boot_progress_preload_end:I boot_progress_system_run:I boot_progress_pms_start:I boot_progress_pms_system_scan_start:I boot_progress_pms_data_scan_start:I boot_progress_pms_scan_end:I boot_progress_pms_ready:I boot_progress_ams_ready:I boot_progress_enable_screen:I sf_stop_bootanim:I wm_boot_animation_done:I
+    class core
+    disabled
+    oneshot
+    user logd
+    group log
+
+on property:sys.boot_completed=1
+    stop degas_boot_events
+    # Keep all cores available during boot. Select IntelliPlug Eco before
+    # enabling hotplug; leave the shared cpufreq policy and thermal caps alone.
+    write /sys/module/intelli_plug/parameters/nr_run_profile_sel 3
+    write /sys/module/intelli_plug/parameters/nr_run_hysteresis 4
+    write /sys/module/intelli_plug/parameters/intelli_plug_active 1

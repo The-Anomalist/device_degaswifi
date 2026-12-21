@@ -28,6 +28,12 @@ PRODUCT_COPY_FILES += \
     vendor/samsung/degaswifi/proprietary/system/lib/hw/gralloc.mrvl.so:system/lib/hw/gralloc.mrvl.so
 endif
 
+# Software decoders selected by the generated Nougat codec inventory.
+PRODUCT_PACKAGES += \
+    libstagefright_soft_opusdec \
+    libstagefright_soft_aacdec \
+    libstagefright_soft_avcdec
+
 # Controlled bring-up diagnostics. Nothing runs automatically at boot.
 PRODUCT_PACKAGES += \
     degas_audio_probe \
@@ -49,6 +55,10 @@ PRODUCT_COPY_FILES += \
 
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += device/samsung/degaswifi/overlay
+
+# Product overlays precede the shared Lineage device overlays. Prefer the
+# bundled WebView even when a browser is installed during initial setup.
+PRODUCT_PACKAGE_OVERLAYS += device/samsung/degaswifi/webview-overlay
 
 # Hardware permissions
 PRODUCT_COPY_FILES += \

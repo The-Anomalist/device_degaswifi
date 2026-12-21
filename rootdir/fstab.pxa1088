@@ -39,6 +39,9 @@
 /dev/block/mmcblk0p16	        /data         ext4     nosuid,nodev,noatime,noauto_da_alloc,discard,journal_async_commit,errors=panic   	wait,encryptable=footer,check
 /dev/block/mmcblk0p4            /efs          ext4     nosuid,nodev,noatime,noauto_da_alloc,discard,journal_async_commit,errors=panic   	wait,check
 
+# Sized by init before swapon_all. No eMMC swap.
+/dev/block/zram0                none          swap     defaults     defaults
+
 # VOLD
 # Nougat vold takes one fnmatch pattern, not KitKat's comma-separated list.
 # Match both the legacy platform path and this board's OF-populated path.

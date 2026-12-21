@@ -54,9 +54,10 @@ class Observer : public BnOMXObserver {
     }
 };
 
-static int codecs()
+static int codecs(bool local)
 {
-    sp<IMediaCodecList> list = MediaCodecList::getInstance();
+    sp<IMediaCodecList> list = local ? MediaCodecList::getLocalInstance()
+                                    : MediaCodecList::getInstance();
     if (list != NULL) {
         printf("MediaCodecList count=%zu Vorbis-name-index=%zd Vorbis-type-index=%zd\n",
                 list->countCodecs(), list->findCodecByName("OMX.google.vorbis.decoder"),
@@ -80,13 +81,16 @@ static int codecs()
         printf("COMPONENT %s\n", i->mName.string());
     }
     const char *names[] = {
-        "OMX.google.vorbis.decoder", "OMX.google.aac.decoder", "OMX.google.mp3.decoder",
+        "OMX.google.opus.decoder", "OMX.google.vorbis.decoder",
+        "OMX.google.aac.decoder", "OMX.google.mp3.decoder",
         "OMX.google.h264.decoder", "OMX.google.mpeg4.decoder", "OMX.google.h263.decoder",
         "OMX.MARVELL.VIDEO.HW.CODA7542DECODER", "OMX.MARVELL.AUDIO.AACDECODER",
         "OMX.MARVELL.AUDIO.MP3DECODER"
     };
     bool failed = status != OK || !vorbis || list == NULL ||
-            list->findCodecByType("audio/vorbis", false) < 0;
+            list->findCodecByType("audio/vorbis", false) < 0 ||
+            list->findCodecByType("audio/opus", false) < 0 ||
+            list->findCodecByName("OMX.google.opus.decoder") < 0;
     sp<IOMXObserver> observer = new Observer;
     for (const char *name : names) {
         const bool advertised = list != NULL && list->findCodecByName(name) >= 0;
@@ -112,7 +116,8 @@ static int codecs()
 
 static int codec_config(const char *path)
 {
-    // Only the probe's local list is modified, never the media service's list.
+    // For XML fragments only. Test replacement inventories by mounting
+    // them in a private namespace and using --local-codec-check instead.
     sp<IMediaCodecList> local = MediaCodecList::getLocalInstance();
     if (local == NULL) {
         puts("Local MediaCodecList unavailable");
@@ -251,14 +256,16 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IOLBF, 0);
     if ((argc != 2 && !(argc == 3 && !strcmp(argv[1], "--codec-config-check"))) ||
             (strcmp(argv[1], "--codec-check") &&
+            strcmp(argv[1], "--local-codec-check") &&
             strcmp(argv[1], "--codec-config-check") &&
             strcmp(argv[1], "--pcm-play") && strcmp(argv[1], "--vorbis-play"))) {
-        fprintf(stderr, "Usage: %s --codec-check | --codec-config-check | --pcm-play | --vorbis-play\n",
+        fprintf(stderr, "Usage: %s --codec-check | --local-codec-check | --codec-config-check [fragment] | --pcm-play | --vorbis-play\n",
                 argv[0]);
         return 2;
     }
     ProcessState::self()->startThreadPool();
-    if (!strcmp(argv[1], "--codec-check")) return codecs();
+    if (!strcmp(argv[1], "--codec-check")) return codecs(false);
+    if (!strcmp(argv[1], "--local-codec-check")) return codecs(true);
     if (!strcmp(argv[1], "--codec-config-check")) return codec_config(argc == 3 ?
             argv[2] : "/data/local/tmp/degas_phase2_media_codecs.xml");
     return !strcmp(argv[1], "--pcm-play") ? pcm() : vorbis();

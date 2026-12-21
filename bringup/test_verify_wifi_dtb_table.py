@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Host-only regression tests for the unified Wi-Fi release guard."""
+"""Host-only regression tests for both Degas release profiles."""
 from __future__ import print_function
 
 import os
@@ -8,7 +8,7 @@ import struct
 import tempfile
 import unittest
 
-from verify_wifi_dtb_table import EXPECTED, verify
+from verify_wifi_dtb_table import CELLULAR, EXPECTED, verify
 
 
 def padded(data, alignment):
@@ -42,7 +42,14 @@ def fixture_fdt(platform, revision, bad_thermal=False):
         for name in sorted(values):
             structure += prop("battery,temp_" + name + "_" + mode,
                               struct.pack(">i", values[name]))
-    structure += struct.pack(">III", 2, 2, 9)
+    structure += struct.pack(">I", 2)
+    if platform == 3909:
+        for compatible in (b"marvell,cp-heap", b"zinitix,bt532_tsp",
+                           b"sx9500-i2c", b"marvell,android-vibrator"):
+            structure += struct.pack(">I", 1) + padded(compatible + b"\0", 4)
+            structure += prop("compatible", compatible + b"\0")
+            structure += struct.pack(">I", 2)
+    structure += struct.pack(">II", 2, 9)
     strings = b"".join(names)
     off_structure = 56  # header plus empty reservation map
     off_strings = off_structure + len(structure)
@@ -90,6 +97,21 @@ class UnifiedWifiTests(unittest.TestCase):
 
     def test_valid_dual_wifi(self):
         self.check(fixture_table(), True)
+
+    def test_unified_requires_fragment_and_all_ten_boards(self):
+        boards = sorted(EXPECTED | CELLULAR)
+        with open(self.image, "wb") as stream:
+            stream.write(fixture_table(boards))
+        with self.assertRaises(ValueError):
+            verify(self.image, self.config, "unified")
+        with open(self.config, "a") as stream:
+            stream.write("CONFIG_VIBRATOR_ANDROID=y\nCONFIG_SENSORS_GRIP_SX9500=y\n"
+                         "CONFIG_MRVL_MMP_MODEM=m\nCONFIG_TOUCHSCREEN_BT532=y\n")
+        self.assertEqual(verify(self.image, self.config, "unified"), boards)
+        with open(self.image, "wb") as stream:
+            stream.write(fixture_table())
+        with self.assertRaises(ValueError):
+            verify(self.image, self.config, "unified")
 
     def test_nu_only_regression(self):
         self.check(fixture_table([(3912, revision) for revision in (1, 2, 3)]), False)

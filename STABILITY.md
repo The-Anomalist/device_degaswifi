@@ -37,17 +37,31 @@ suspend/resume and camera have not been validated by this pass.
 
 ## Build-time checks
 
-The boot/recovery recipe validates exactly six Wi-Fi board/revision entries
-and the separate EUR/NU thermal profiles. Run the host regression suite:
+The default boot/recovery recipe validates six Wi-Fi and four SM-T231
+board/revision entries and the regional thermal profiles. Run the host tests:
 
     python bringup/test_verify_wifi_dtb_table.py
 
 After generating a full OTA, check its actual installer assertions:
 
-    python bringup/verify_ota_aliases.py /path/to/generated-rom.zip
+    python bringup/verify_ota_aliases.py --unified /path/to/generated-rom.zip
 
-The aliases `degas`, `degaswifi`, `SM-T230`, and `SM-T230NU` come from
-`TARGET_OTA_ASSERT_DEVICE` in `BoardConfig.mk`. They do not imply 3G support.
+Omit `--unified` for `DEGAS_UNIFIED_3G=false`. See [the unified build
+notes](unified/README.md) for the SM-T231 radio limitations.
+
+## WebView
+
+The Degas product overlay puts the bundled `com.android.webview` first,
+followed by Google WebView and Chrome Stable. Nougat honors an existing valid
+provider selection first. To switch back, choose Android WebView under
+Developer options > WebView implementation. The ROM retains the shared
+Lineage provider certificates and does not install Google packages.
+
+Run `bringup/verify_webview.py` against the final file-based OTA as described
+in the [unified build notes](unified/README.md). Compare the overlay against
+`vendor/cm/overlay/common/frameworks/base/core/res/res/xml/config_webview_packages.xml`
+when syncing provider changes. Recheck real rendering after any APK update.
+Chromium 119 is obsolete; provider selection does not supply security patches.
 
 ## Unshipped diagnostics
 

@@ -1,6 +1,8 @@
 # Unified Wi-Fi kernel
 
-The normal `aosp_degaswifi` product uses one kernel configuration:
+This page covers the optional `DEGAS_UNIFIED_3G=false` profile.
+See [the three-model build](unified/README.md) for the default.
+The Wi-Fi-only `aosp_degaswifi` product uses one kernel configuration:
 `pxa1088_degaswifi_defconfig`.
 
 Supported boot-image platform IDs are:
